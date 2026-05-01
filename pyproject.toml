@@ -1,0 +1,7 @@
+[project]
+name = "SkillBridge"
+version = "0.1.0"
+description = "Attendance Management System (API)"
+authors = [ "Priyanshu Prasad Gupta" ]
+requires-python = ">=3.13"
+dependencies = []
