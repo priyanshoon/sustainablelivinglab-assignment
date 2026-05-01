@@ -37,7 +37,7 @@
             process-compose."postgres-stack" =
               { config, ... }:
               let
-                dbName = "dbname";
+                dbName = "assignment";
               in
               {
                 imports = [
@@ -82,6 +82,7 @@
                 pkgs.basedpyright
                 pkgs.ruff
                 pkgs.uv
+                pkgs.httpyac
                 self'.packages."postgres-stack"
               ];
 

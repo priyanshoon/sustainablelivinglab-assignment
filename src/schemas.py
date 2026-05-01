@@ -1,0 +1,74 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from src.models import UserRole
+
+
+class SignupRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    role: UserRole
+    institution_id: int | None = None
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserResponse(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    role: UserRole
+    institution_id: int | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AuthResponse(BaseModel):
+    user: UserResponse
+    token: TokenResponse
+
+
+class BatchCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    institution_id: int
+
+
+class BatchResponse(BaseModel):
+    id: int
+    name: str
+    institution_id: int
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BatchInviteResponse(BaseModel):
+    id: int
+    batch_id: int
+    token: str
+    created_by: int
+    expires_at: datetime
+    used: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class JoinBatchRequest(BaseModel):
+    token: str = Field(min_length=12, max_length=255)
+
+
+class JoinBatchResponse(BaseModel):
+    batch_id: int
+    student_id: int
+    message: str

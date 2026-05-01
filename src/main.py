@@ -1,0 +1,22 @@
+from fastapi import FastAPI
+
+from src.config import settings
+from src.db import Base, engine
+from src.routes.auth import router as auth_router
+from src.routes.batches import router as batches_router
+
+app = FastAPI(title=settings.app_name)
+
+
+@app.on_event("startup")
+def on_startup() -> None:
+    Base.metadata.create_all(bind=engine)
+
+
+@app.get("/health")
+def healthcheck() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+app.include_router(auth_router)
+app.include_router(batches_router)
