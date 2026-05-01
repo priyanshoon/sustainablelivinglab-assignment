@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.db import get_db
-from src.models import Batch, BatchInvite, BatchStudent, BatchTrainer, User, UserRole
+from src.models import Batch, BatchInvite, BatchStudent, BatchTrainer, Institution, User, UserRole
 from src.schemas import (
     BatchCreateRequest,
     BatchInviteResponse,
@@ -28,7 +28,14 @@ def create_batch(
     if current_user.role not in {UserRole.trainer, UserRole.institution}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
+    institution = db.scalar(select(Institution).where(Institution.id == payload.institution_id))
+    if not institution:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Institution not found")
+
     if current_user.role == UserRole.institution and current_user.institution_id != payload.institution_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Institution mismatch")
+
+    if current_user.role == UserRole.trainer and current_user.institution_id != payload.institution_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Institution mismatch")
 
     batch = Batch(name=payload.name, institution_id=payload.institution_id)

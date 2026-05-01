@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.db import get_db
-from src.models import User
+from src.models import Institution, User
 from src.schemas import AuthResponse, LoginRequest, SignupRequest, TokenResponse, UserResponse
 from src.security import create_access_token, hash_password, verify_password
 
@@ -15,6 +15,11 @@ def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> AuthRespons
     existing_user = db.scalar(select(User).where(User.email == payload.email))
     if existing_user:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
+
+    if payload.institution_id is not None:
+        institution = db.scalar(select(Institution).where(Institution.id == payload.institution_id))
+        if not institution:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Institution not found")
 
     user = User(
         name=payload.name,

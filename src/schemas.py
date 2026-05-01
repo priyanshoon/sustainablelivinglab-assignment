@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime, time
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from src.models import UserRole
+from src.models import AttendanceStatus, UserRole
 
 
 class SignupRequest(BaseModel):
@@ -72,3 +72,51 @@ class JoinBatchResponse(BaseModel):
     batch_id: int
     student_id: int
     message: str
+
+
+class InstitutionCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=255)
+
+
+class InstitutionResponse(BaseModel):
+    id: int
+    name: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SessionCreateRequest(BaseModel):
+    batch_id: int
+    title: str = Field(min_length=2, max_length=255)
+    date: date
+    start_time: time
+    end_time: time
+
+
+class SessionResponse(BaseModel):
+    id: int
+    batch_id: int
+    trainer_id: int
+    title: str
+    date: date
+    start_time: time
+    end_time: time
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AttendanceMarkRequest(BaseModel):
+    session_id: int
+    status: AttendanceStatus
+
+
+class AttendanceResponse(BaseModel):
+    id: int
+    session_id: int
+    student_id: int
+    status: AttendanceStatus
+    marked_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
