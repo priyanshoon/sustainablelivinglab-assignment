@@ -18,6 +18,10 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class MonitoringTokenRequest(BaseModel):
+    key: str = Field(min_length=8, max_length=255)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -165,3 +169,17 @@ class ProgrammeSummaryResponse(BaseModel):
     present_count: int
     absent_count: int
     late_count: int
+
+
+class MonitoringAttendanceItem(BaseModel):
+    attendance_id: int
+    session_id: int
+    student_id: int
+    student_name: str
+    student_email: EmailStr
+    status: AttendanceStatus
+    marked_at: datetime
+
+
+class MonitoringAttendanceResponse(BaseModel):
+    records: list[MonitoringAttendanceItem]

@@ -3,9 +3,17 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.db import get_db
-from src.models import Institution, User
-from src.schemas import AuthResponse, LoginRequest, SignupRequest, TokenResponse, UserResponse
-from src.security import create_access_token, hash_password, verify_password
+from src.models import Institution, User, UserRole
+from src.schemas import (
+    AuthResponse,
+    LoginRequest,
+    MonitoringTokenRequest,
+    SignupRequest,
+    TokenResponse,
+    UserResponse,
+)
+from src.security import create_access_token, create_monitoring_token, get_current_user, hash_password, verify_password
+from src.config import settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -16,7 +24,18 @@ def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> AuthRespons
     if existing_user:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
-    if payload.institution_id is not None:
+    role_requires_no_institution = {
+        UserRole.programme_manager,
+        UserRole.monitoring_officer,
+    }
+
+    if payload.role in role_requires_no_institution and payload.institution_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="institution_id must be null for this role",
+        )
+
+    if payload.institution_id is not None and payload.role not in role_requires_no_institution:
         institution = db.scalar(select(Institution).where(Institution.id == payload.institution_id))
         if not institution:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Institution not found")
@@ -43,4 +62,22 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
     token = create_access_token(user_id=user.id, role=user.role.value)
+    return TokenResponse(access_token=token)
+
+
+@router.post("/monitoring-token", response_model=TokenResponse)
+def get_monitoring_token(
+    payload: MonitoringTokenRequest,
+    current_user: User = Depends(get_current_user),
+) -> TokenResponse:
+    if current_user.role != UserRole.monitoring_officer:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid role")
+
+    if payload.key != settings.monitoring_api_key:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+
+    token = create_monitoring_token(
+        user_id=current_user.id,
+        role=current_user.role.value,
+    )
     return TokenResponse(access_token=token)

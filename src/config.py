@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "change-me-in-env"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24
+    monitoring_api_key: str = "monitoring-local-test-key"
+    monitoring_token_expire_minutes: int = 60
 
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"

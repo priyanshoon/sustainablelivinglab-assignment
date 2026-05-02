@@ -26,11 +26,29 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def create_access_token(user_id: int, role: str) -> str:
     now = datetime.now(timezone.utc)
     payload = {
+        "token_use": "login",
         "user_id": user_id,
         "role": role,
         "iat": int(now.timestamp()),
         "exp": int(
             (now + timedelta(minutes=settings.access_token_expire_minutes)).timestamp()
+        ),
+    }
+    return jwt.encode(
+        payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm
+    )
+
+
+def create_monitoring_token(user_id: int, role: str) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "token_use": "monitoring_readonly",
+        "scope": "monitoring:read",
+        "user_id": user_id,
+        "role": role,
+        "iat": int(now.timestamp()),
+        "exp": int(
+            (now + timedelta(minutes=settings.monitoring_token_expire_minutes)).timestamp()
         ),
     }
     return jwt.encode(
@@ -67,3 +85,29 @@ def get_current_user(
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     return user
+
+
+def require_monitoring_token(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict:
+    if not credentials:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing token")
+
+    try:
+        payload = decode_token(credentials.credentials)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+
+    if payload.get("token_use") != "monitoring_readonly":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
+
+    if payload.get("scope") != "monitoring:read":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token scope")
+
+    if payload.get("role") != "monitoring_officer":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token role")
+
+    if not payload.get("user_id"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload")
+
+    return payload

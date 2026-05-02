@@ -102,7 +102,11 @@ def join_batch(
     if invite.used:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invite already used")
 
-    if invite.expires_at < datetime.now(timezone.utc):
+    expires_at = invite.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    if expires_at < datetime.now(timezone.utc):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invite expired")
 
     existing_membership = db.scalar(
