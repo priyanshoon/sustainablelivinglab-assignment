@@ -103,8 +103,15 @@ MONITORING_TOKEN_EXPIRE_MINUTES=60
 - `POST /auth/monitoring-token` requires:
   - valid Monitoring Officer login JWT in header
   - body `{ "key": "<MONITORING_API_KEY>" }`
+  - `MONITORING_API_KEY` must match the value configured in backend environment variables (`.env` for local, platform secrets for deployed environments)
 - `GET /monitoring/attendance` accepts only scoped monitoring token.
 - It returns `401` if token is missing, expired, wrong role, wrong scope, or wrong token type.
+
+### Where Monitoring Officers get `MONITORING_API_KEY`
+
+- Local development: read it from your local `.env` (`MONITORING_API_KEY=...`).
+- Staging/production: request it from admin/DevOps; it is stored in deployment secrets and should be shared only through secure channels.
+- The sample value `monitoring-local-test-key` is for local testing only and must not be treated as a production secret.
 
 ## Seed data
 
@@ -201,10 +208,12 @@ LOGIN_TOKEN="<paste token from /auth/login response>"
 Monitoring scoped token:
 
 ```bash
+MONITORING_API_KEY="monitoring-local-test-key" # replace with env-provisioned value
+
 curl -X POST "$BASE_URL/auth/monitoring-token" \
   -H "Authorization: Bearer <MONITORING_OFFICER_LOGIN_TOKEN>" \
   -H "Content-Type: application/json" \
-  -d '{"key":"monitoring-local-test-key"}'
+  -d "{\"key\":\"$MONITORING_API_KEY\"}"
 ```
 
 Store scoped token for monitoring endpoint:

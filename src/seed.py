@@ -27,10 +27,10 @@ def run_seed() -> None:
                 institutions.append(institution)
 
         trainer_specs = [
-            ("Trainer One", "trainer1@seed.local", institutions[0].id),
-            ("Trainer Two", "trainer2@seed.local", institutions[0].id),
-            ("Trainer Three", "trainer3@seed.local", institutions[1].id),
-            ("Trainer Four", "trainer4@seed.local", institutions[1].id),
+            ("Trainer One", "trainer1@example.com", institutions[0].id),
+            ("Trainer Two", "trainer2@example.com", institutions[0].id),
+            ("Trainer Three", "trainer3@example.com", institutions[1].id),
+            ("Trainer Four", "trainer4@example.com", institutions[1].id),
         ]
         trainers: list[User] = []
         for name, email, institution_id in trainer_specs:
@@ -49,7 +49,7 @@ def run_seed() -> None:
 
         students: list[User] = []
         for i in range(1, 16):
-            email = f"student{i}@seed.local"
+            email = f"student{i}@example.com"
             user = _user_by_email(db, email)
             if not user:
                 user = User(
@@ -64,8 +64,8 @@ def run_seed() -> None:
             students.append(user)
 
         institution_users = [
-            ("Institution Admin A", "institution1@seed.local", institutions[0].id),
-            ("Institution Admin B", "institution2@seed.local", institutions[1].id),
+            ("Institution Admin A", "institution1@example.com", institutions[0].id),
+            ("Institution Admin B", "institution2@example.com", institutions[1].id),
         ]
         for name, email, institution_id in institution_users:
             user = _user_by_email(db, email)
@@ -81,8 +81,8 @@ def run_seed() -> None:
                 )
 
         for name, email, role in [
-            ("Programme Manager", "pm@seed.local", UserRole.programme_manager),
-            ("Monitoring Officer", "mo@seed.local", UserRole.monitoring_officer),
+            ("Programme Manager", "pm@example.com", UserRole.programme_manager),
+            ("Monitoring Officer", "mo@example.com", UserRole.monitoring_officer),
         ]:
             user = _user_by_email(db, email)
             if not user:
