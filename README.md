@@ -13,10 +13,11 @@ Backend API for a prototype attendance management system with role-based access 
 
 ## Live API base URL and deployment notes
 
-- Live API base URL: not deployed yet.
+- Live API base URL: `https://sustainablelivinglab-assignment-jloq.onrender.com`
+- Live docs: `https://sustainablelivinglab-assignment-jloq.onrender.com/docs`
 - Local base URL: `http://127.0.0.1:8000`
 - Planned deployment target: Railway/Render/Fly with managed PostgreSQL.
-- Post-deploy checklist: set `DATABASE_URL`, `JWT_SECRET_KEY`, and `MONITORING_API_KEY`; run seed once for demo accounts; then update this README with the live URL.
+- Deployment notes: app is currently deployed on Render; make sure Render environment variables include `DATABASE_URL`, `JWT_SECRET_KEY`, and `MONITORING_API_KEY`.
 
 ## Local setup (from scratch)
 
@@ -156,6 +157,12 @@ At least two tests hit a real test database (SQLite).
 ## API endpoints and sample curl commands
 
 Set base URL:
+
+```bash
+BASE_URL="https://sustainablelivinglab-assignment-jloq.onrender.com"
+```
+
+For local testing, switch to:
 
 ```bash
 BASE_URL="http://127.0.0.1:8000"
@@ -331,5 +338,5 @@ How to improve in production:
 ## Delivery status
 
 - Fully working: authentication (signup/login), role-protected endpoints, batch/session/attendance workflows, monitoring dual-token flow, seed data script, and automated tests.
-- Partially done: live hosting and production deployment pipeline are not completed, so only local base URL is usable right now.
+- Partially done: production hardening and CI/CD automation are still pending.
 - Skipped for now: `CONTACT.txt`, `requirements.txt`, and production hardening work (key rotation, token revocation, and full observability stack).
