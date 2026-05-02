@@ -120,3 +120,48 @@ class AttendanceResponse(BaseModel):
     marked_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class SessionAttendanceItem(BaseModel):
+    student_id: int
+    student_name: str
+    student_email: EmailStr
+    status: AttendanceStatus
+    marked_at: datetime
+
+
+class SessionAttendanceResponse(BaseModel):
+    session_id: int
+    attendance: list[SessionAttendanceItem]
+
+
+class BatchSummaryResponse(BaseModel):
+    batch_id: int
+    total_sessions: int
+    total_students: int
+    total_records: int
+    present_count: int
+    absent_count: int
+    late_count: int
+
+
+class InstitutionSummaryResponse(BaseModel):
+    institution_id: int
+    total_batches: int
+    total_sessions: int
+    total_students: int
+    total_records: int
+    present_count: int
+    absent_count: int
+    late_count: int
+
+
+class ProgrammeSummaryResponse(BaseModel):
+    total_institutions: int
+    total_batches: int
+    total_sessions: int
+    total_students: int
+    total_records: int
+    present_count: int
+    absent_count: int
+    late_count: int

@@ -2,12 +2,13 @@ from datetime import datetime, timedelta, timezone
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import Integer, func, select
 from sqlalchemy.orm import Session
 
 from src.db import get_db
-from src.models import Batch, BatchInvite, BatchStudent, BatchTrainer, Institution, User, UserRole
+from src.models import Attendance, AttendanceStatus, Batch, BatchInvite, BatchStudent, BatchTrainer, Institution, Session as BatchSession, User, UserRole
 from src.schemas import (
+    BatchSummaryResponse,
     BatchCreateRequest,
     BatchInviteResponse,
     BatchResponse,
@@ -121,4 +122,45 @@ def join_batch(
         batch_id=invite.batch_id,
         student_id=current_user.id,
         message="Joined batch successfully",
+    )
+
+
+@router.get("/{id}/summary", response_model=BatchSummaryResponse)
+def get_batch_summary(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> BatchSummaryResponse:
+    if current_user.role != UserRole.institution:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    batch = db.scalar(select(Batch).where(Batch.id == id))
+    if not batch:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Batch not found")
+
+    if current_user.institution_id != batch.institution_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    total_sessions = db.scalar(select(func.count(BatchSession.id)).where(BatchSession.batch_id == id)) or 0
+    total_students = db.scalar(select(func.count(BatchStudent.student_id)).where(BatchStudent.batch_id == id)) or 0
+
+    attendance_counts = db.execute(
+        select(
+            func.count(Attendance.id),
+            func.sum(func.cast(Attendance.status == AttendanceStatus.present, Integer)),
+            func.sum(func.cast(Attendance.status == AttendanceStatus.absent, Integer)),
+            func.sum(func.cast(Attendance.status == AttendanceStatus.late, Integer)),
+        )
+        .join(BatchSession, BatchSession.id == Attendance.session_id)
+        .where(BatchSession.batch_id == id)
+    ).one()
+
+    return BatchSummaryResponse(
+        batch_id=id,
+        total_sessions=total_sessions,
+        total_students=total_students,
+        total_records=attendance_counts[0] or 0,
+        present_count=attendance_counts[1] or 0,
+        absent_count=attendance_counts[2] or 0,
+        late_count=attendance_counts[3] or 0,
     )

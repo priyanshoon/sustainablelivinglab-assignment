@@ -5,8 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.db import get_db
-from src.models import Batch, BatchTrainer, Session as BatchSession, User, UserRole
-from src.schemas import SessionCreateRequest, SessionResponse
+from src.models import Attendance, Batch, BatchTrainer, Session as BatchSession, User, UserRole
+from src.schemas import SessionAttendanceItem, SessionAttendanceResponse, SessionCreateRequest, SessionResponse
 from src.security import get_current_user
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
@@ -53,3 +53,41 @@ def create_session(
     db.commit()
     db.refresh(session)
     return SessionResponse.model_validate(session)
+
+
+@router.get("/{id}/attendance", response_model=SessionAttendanceResponse)
+def get_session_attendance(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> SessionAttendanceResponse:
+    if current_user.role != UserRole.trainer:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    session = db.scalar(select(BatchSession).where(BatchSession.id == id))
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+
+    if session.trainer_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    rows = db.execute(
+        select(Attendance, User)
+        .join(User, User.id == Attendance.student_id)
+        .where(Attendance.session_id == id)
+        .order_by(Attendance.marked_at.desc())
+    ).all()
+
+    return SessionAttendanceResponse(
+        session_id=id,
+        attendance=[
+            SessionAttendanceItem(
+                student_id=user.id,
+                student_name=user.name,
+                student_email=user.email,
+                status=attendance.status,
+                marked_at=attendance.marked_at,
+            )
+            for attendance, user in rows
+        ],
+    )
